@@ -128,6 +128,8 @@ Each model answers on exactly one route, and the wrong route returns a 400. `GET
 
 Claude models use the base URL `https://api.commandcode.ai/provider`, because the Anthropic SDK appends `/v1/messages` itself. The OpenAI routes use `/provider/v1`.
 
+The provider enables Pi's `sendSessionAffinityHeaders` compatibility switch for Chat Completions and Messages. This sends one stable session ID to GOAT, Pro and Max requests. OpenAI Responses already carries Pi's `session-id` affinity field and needs no additional compatibility switch.
+
 On Chat Completions the system prompt goes out as a `system` message, not pi's default `developer` role. Several upstreams behind that route (Qwen, GLM-5.2, Kimi K2.7 Code) reject `developer`, and every upstream accepts `system`.
 
 If the models endpoint is unreachable at startup, no models are registered and pi says so at session start.
