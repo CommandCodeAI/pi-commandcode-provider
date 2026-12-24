@@ -34,6 +34,7 @@ async function testModelMapping(): Promise<void> {
 	const fixture = {
 		data: [
 			{ id: "claude-opus-5", supported_endpoints: ["/messages"], context_length: 200_000 },
+			{ id: "claude-sonnet-4", supported_endpoints: ["/messages"] },
 			{ id: "gpt-test", supported_endpoints: ["/chat/completions", "/responses"] },
 			{ id: "vendor/new-model", supported_endpoints: ["/chat/completions", "/responses"] },
 			{
@@ -49,11 +50,12 @@ async function testModelMapping(): Promise<void> {
 	const url = `data:application/json,${encodeURIComponent(JSON.stringify(fixture))}`;
 	const models = await loadModels(url);
 
-	assert.equal(models.length, 4);
+	assert.equal(models.length, 5);
 	assert.deepEqual(
 		models.map(({ id, api, reasoning, input }) => ({ id, api, reasoning, input })),
 		[
 			{ id: "claude-opus-5", api: "anthropic-messages", reasoning: true, input: ["text", "image"] },
+			{ id: "claude-sonnet-4", api: "anthropic-messages", reasoning: true, input: ["text", "image"] },
 			{ id: "gpt-test", api: "openai-responses", reasoning: true, input: ["text", "image"] },
 			{ id: "vendor/new-model", api: "openai-completions", reasoning: true, input: ["text"] },
 			{
@@ -65,9 +67,23 @@ async function testModelMapping(): Promise<void> {
 		],
 	);
 	assert.equal(models[0]?.contextWindow, 200_000);
-	assert.equal(models[3]?.maxTokens, 8_192);
-	assert.deepEqual(models[0]?.compat, { forceAdaptiveThinking: true });
-	assert.deepEqual(models[2]?.compat, { supportsDeveloperRole: false, maxTokensField: "max_tokens" });
+	assert.equal(models[4]?.maxTokens, 8_192);
+	assert.deepEqual(models[0]?.compat, {
+		sendSessionAffinityHeaders: true,
+		forceAdaptiveThinking: true,
+	});
+	assert.deepEqual(models[1]?.compat, {
+		sendSessionAffinityHeaders: true,
+	});
+	assert.equal(models[2]?.compat, undefined);
+	assert.deepEqual(models[3]?.compat, {
+		sendSessionAffinityHeaders: true,
+		supportsDeveloperRole: false,
+		maxTokensField: "max_tokens",
+	});
+	for (const model of models.filter((entry): entry is Model<"openai-completions"> => entry.api === "openai-completions")) {
+		assert.equal(model.compat?.sendSessionAffinityHeaders, true);
+	}
 }
 
 async function main(): Promise<void> {

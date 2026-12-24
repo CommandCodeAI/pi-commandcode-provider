@@ -132,10 +132,19 @@ function toModel(item: CommandCodeModelListItem): Model<Api> | undefined {
 
 	if (api === "openai-completions") {
 		// Several upstreams behind this route reject the `developer` role that pi
-		// sends to reasoning models. Every upstream accepts `system`.
-		model.compat = { supportsDeveloperRole: false, maxTokensField: "max_tokens" };
-	} else if (api === "anthropic-messages" && ADAPTIVE_THINKING.test(item.id)) {
-		model.compat = { forceAdaptiveThinking: true };
+		// sends to reasoning models. Every upstream accepts `system`. Chat
+		// Completions also needs Pi's session affinity header for GOAT, Pro and Max.
+		model.compat = {
+			sendSessionAffinityHeaders: true,
+			supportsDeveloperRole: false,
+			maxTokensField: "max_tokens",
+		};
+	} else if (api === "anthropic-messages") {
+		// Messages needs Pi's session affinity header for GOAT, Pro and Max.
+		model.compat = {
+			sendSessionAffinityHeaders: true,
+			...(ADAPTIVE_THINKING.test(item.id) ? { forceAdaptiveThinking: true } : {}),
+		};
 	}
 	return model;
 }
